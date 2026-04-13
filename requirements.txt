@@ -1,0 +1,8 @@
+flask
+flask-socketio
+opencv-python
+numpy
+mediapipe
+joblib
+gunicorn
+simple-websocket

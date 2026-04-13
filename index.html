@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Meeting</title>
+<style>
+:root {
+    --bg: #202124;
+    --panel: rgba(48, 49, 52, 0.92);
+    --panel-strong: #2b2d31;
+    --panel-border: rgba(255, 255, 255, 0.08);
+    --text: #f8f9fa;
+    --muted: #bdc1c6;
+    --brand: #8ab4f8;
+    --success: #81c995;
+    --warn: #f9ab00;
+    --danger: #ea4335;
+    --shadow: 0 28px 80px rgba(0, 0, 0, 0.34);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(circle at top left, rgba(138, 180, 248, 0.16), transparent 25%),
+        radial-gradient(circle at bottom right, rgba(249, 171, 0, 0.12), transparent 20%),
+        linear-gradient(180deg, #2c2d31 0%, #1f2023 48%, #16171a 100%);
+}
+
+button,
+input {
+    font: inherit;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.page {
+    width: min(1360px, calc(100% - 28px));
+    margin: 0 auto;
+    padding: 22px 0 34px;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.brand h1 {
+    margin: 0;
+    font-size: clamp(1.55rem, 2.4vw, 2.15rem);
+    font-weight: 600;
+}
+
+.brand p {
+    margin: 6px 0 0;
+    color: var(--muted);
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.top-chip,
+.report-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(138, 180, 248, 0.24);
+    background: rgba(138, 180, 248, 0.14);
+    color: var(--text);
+    text-decoration: none;
+}
+
+.top-chip {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 20px;
+}
+
+.stage,
+.sidebar,
+.lobby {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 28px;
+    box-shadow: var(--shadow);
+}
+
+.lobby {
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+.lobby-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.field label,
+.section-title {
+    font-size: 0.92rem;
+    color: #d7dadf;
+}
+
+.field input {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    outline: none;
+}
+
+.field input:focus {
+    border-color: rgba(138, 180, 248, 0.42);
+    box-shadow: 0 0 0 3px rgba(138, 180, 248, 0.12);
+}
+
+.lobby-actions {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+}
+
+.action-btn,
+.control-btn {
+    border: none;
+    cursor: pointer;
+    transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.action-btn {
+    min-width: 140px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    color: var(--text);
+    background: #3c4043;
+}
+
+.action-btn.primary {
+    background: var(--brand);
+    color: #202124;
+    font-weight: 600;
+}
+
+.action-btn:hover,
+.control-btn:hover {
+    transform: translateY(-2px);
+}
+
+.stage {
+    padding: 18px;
+}
+
+.video-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.video-tile {
+    position: relative;
+    overflow: hidden;
+    min-height: 230px;
+    background:
+        radial-gradient(circle at top right, rgba(138, 180, 248, 0.18), transparent 28%),
+        linear-gradient(180deg, #3b3d42 0%, #212226 100%);
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.video-tile video {
+    width: 100%;
+    height: 100%;
+    min-height: 230px;
+    display: block;
+    object-fit: cover;
+    background: #16171a;
+}
+
+.tile-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px;
+    pointer-events: none;
+}
+
+.overlay-top,
+.overlay-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.tile-label,
+.live-chip,
+.warning-banner,
+.gesture-badge,
+.attention-chip,
+.media-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    background: rgba(32, 33, 36, 0.72);
+    color: var(--text);
+    font-size: 0.88rem;
+}
+
+.warning-banner {
+    background: rgba(249, 171, 0, 0.2);
+    color: #ffe7b0;
+    border-color: rgba(249, 171, 0, 0.28);
+}
+
+.gesture-badge {
+    background: rgba(138, 180, 248, 0.2);
+    color: #dbe7ff;
+    border-color: rgba(138, 180, 248, 0.28);
+}
+
+.record-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--danger);
+    box-shadow: 0 0 0 6px rgba(234, 67, 53, 0.14);
+}
+
+.tile-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.controls-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: rgba(32, 33, 36, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+
+.control-btn {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #3c4043;
+    color: var(--text);
+}
+
+.control-btn.off {
+    background: #5f6368;
+}
+
+.control-btn.end {
+    background: var(--danger);
+}
+
+.control-btn.end:hover {
+    background: #f15b4f;
+}
+
+.icon {
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.sidebar {
+    padding: 20px;
+}
+
+.sidebar h2,
+.lobby h2 {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
+}
+
+.sidebar p,
+.lobby p,
+.meta-text,
+.participant-count {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.section-title {
+    margin: 18px 0 12px;
+}
+
+.status-list,
+.participants-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.status-card,
+.participant-card,
+.empty-state {
+    padding: 14px 15px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.status-card strong,
+.participant-card strong {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.status-meta,
+.participant-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.badge.attentive {
+    background: rgba(129, 201, 149, 0.18);
+    color: #b8e6c1;
+}
+
+.badge.inattentive {
+    background: rgba(249, 171, 0, 0.18);
+    color: #ffd98a;
+}
+
+.gesture-text,
+.warning-text {
+    display: block;
+    margin-top: 8px;
+    font-size: 0.88rem;
+}
+
+.warning-text {
+    color: #ffd98a;
+}
+
+@media (max-width: 1040px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    .lobby-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .page {
+        width: min(100% - 18px, 100%);
+    }
+
+    .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .controls {
+        width: 100%;
+        justify-content: center;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .control-btn {
+        width: 56px;
+        height: 56px;
+    }
+
+    .overlay-top,
+    .overlay-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .tile-stack {
+        align-items: flex-start;
+    }
+}
+</style>
+</head>
+<body>
+<div class="page">
+    <section class="lobby" id="lobbyPanel">
+        <h2>Join or create your meeting</h2>
+        <p>Create a meeting code, invite people, and this page will act like a lightweight Meet-style meeting room with live audio, video, room joining, attention tracking, and gesture detection.</p>
+        <div class="lobby-grid">
+            <div class="field">
+                <label for="nameInput">Your name</label>
+                <input id="nameInput" type="text" placeholder="Enter your name">
+            </div>
+            <div class="field">
+                <label for="roomInput">Meeting code</label>
+                <input id="roomInput" type="text" placeholder="Enter meeting code" value="{{ room_code or '' }}">
+            </div>
+            <div class="lobby-actions">
+                <button class="action-btn primary" type="button" id="createMeetingBtn">New meeting</button>
+                <button class="action-btn" type="button" id="joinMeetingBtn">Join meeting</button>
+            </div>
+        </div>
+    </section>
+
+    <header class="topbar">
+        <div class="brand">
+            <h1>Smart Meeting</h1>
+            <p>WebRTC meeting rooms with live participant tiles, thumbs up or thumbs down detection, and inattentive warnings.</p>
+        </div>
+        <div class="topbar-actions">
+            <span class="top-chip" id="roomChip">Meeting code: Not joined</span>
+            <a class="report-link" id="reportLink" href="/attention-report" target="_blank" rel="noopener noreferrer">Open report</a>
+        </div>
+    </header>
+
+    <main class="layout hidden" id="meetingLayout">
+        <section class="stage">
+            <div class="video-grid" id="videoGrid">
+                <article class="video-tile" id="localTile">
+                    <video id="localVideo" autoplay muted playsinline></video>
+                    <video id="analysisVideo" autoplay muted playsinline class="hidden"></video>
+                    <div class="tile-overlay">
+                        <div class="overlay-top">
+                            <div class="live-chip">
+                                <span class="record-dot"></span>
+                                <span>Live meeting</span>
+                            </div>
+                            <div class="warning-banner hidden" id="warningBanner">Warning: inattentive</div>
+                        </div>
+                        <div class="overlay-bottom">
+                            <div class="tile-label" id="userTag">You</div>
+                            <div class="tile-stack">
+                                <div class="gesture-badge hidden" id="gestureBadge">Gesture: waiting</div>
+                                <div class="attention-chip" id="attentionChip">Attention: Waiting</div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <div class="controls-wrap">
+                <div class="controls">
+                    <button id="cameraBtn" class="control-btn" type="button" title="Toggle camera"><span class="icon" id="cameraIcon">Cam</span></button>
+                    <button id="micBtn" class="control-btn" type="button" title="Toggle microphone"><span class="icon" id="micIcon">Mic</span></button>
+                    <button id="shareBtn" class="control-btn" type="button" title="Share screen"><span class="icon" id="shareIcon">Share</span></button>
+                    <button id="endBtn" class="control-btn end" type="button" title="Leave meeting"><span class="icon">Leave</span></button>
+                </div>
+            </div>
+        </section>
+
+        <aside class="sidebar">
+            <h2>Meeting Activity</h2>
+            <p>Everyone in this room can see each other through WebRTC, while the right panel shows participant presence, gesture events, and attention warnings.</p>
+
+            <div class="section-title">Participants</div>
+            <div class="participant-count" id="participantCount">0 in meeting</div>
+            <ul class="participants-list" id="participantsList"></ul>
+
+            <div class="section-title">Live Status</div>
+            <ul id="statusList" class="status-list"></ul>
+            <div class="empty-state" id="statusEmpty">Waiting for attention and gesture updates.</div>
+        </aside>
+    </main>
+</div>
+
+<script src="https://cdn.socket.io/4.3.2/socket.io.min.js"></script>
+<script>
+const socket = io();
+const rtcConfig = {
+    iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+};
+
+const localVideo = document.getElementById('localVideo');
+const analysisVideo = document.getElementById('analysisVideo');
+const videoGrid = document.getElementById('videoGrid');
+const meetingLayout = document.getElementById('meetingLayout');
+const lobbyPanel = document.getElementById('lobbyPanel');
+const roomChip = document.getElementById('roomChip');
+const reportLink = document.getElementById('reportLink');
+const userTag = document.getElementById('userTag');
+const warningBanner = document.getElementById('warningBanner');
+const gestureBadge = document.getElementById('gestureBadge');
+const attentionChip = document.getElementById('attentionChip');
+const statusList = document.getElementById('statusList');
+const statusEmpty = document.getElementById('statusEmpty');
+const participantsList = document.getElementById('participantsList');
+const participantCount = document.getElementById('participantCount');
+const nameInput = document.getElementById('nameInput');
+const roomInput = document.getElementById('roomInput');
+const createMeetingBtn = document.getElementById('createMeetingBtn');
+const joinMeetingBtn = document.getElementById('joinMeetingBtn');
+const cameraBtn = document.getElementById('cameraBtn');
+const micBtn = document.getElementById('micBtn');
+const shareBtn = document.getElementById('shareBtn');
+const endBtn = document.getElementById('endBtn');
+const cameraIcon = document.getElementById('cameraIcon');
+const micIcon = document.getElementById('micIcon');
+const shareIcon = document.getElementById('shareIcon');
+
+let localStream = null;
+let displayStream = null;
+let cameraTrack = null;
+let audioTrack = null;
+let joinedRoom = '';
+let currentUser = '';
+let localParticipantId = '';
+let cameraOn = true;
+let micOn = true;
+let votingMode = true;
+let sendingFrames = false;
+const peerConnections = new Map();
+const participants = new Map();
+
+nameInput.value = localStorage.getItem('smart-meeting-name') || '';
+
+function normalizeRoomCode(value) {
+    return (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+}
+
+function participantTileId(participantId) {
+    return `tile-${participantId}`;
+}
+
+function participantStatusId(participantId) {
+    return `status-${participantId}`;
+}
+
+function updateControls() {
+    cameraBtn.classList.toggle('off', !cameraOn);
+    micBtn.classList.toggle('off', !micOn);
+    shareBtn.classList.toggle('off', !!displayStream);
+    cameraIcon.textContent = cameraOn ? 'Cam' : 'Off';
+    micIcon.textContent = micOn ? 'Mic' : 'Mute';
+    shareIcon.textContent = displayStream ? 'Stop' : 'Share';
+}
+
+async function ensureMedia() {
+    if (localStream) {
+        return;
+    }
+
+    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    cameraTrack = localStream.getVideoTracks()[0] || null;
+    audioTrack = localStream.getAudioTracks()[0] || null;
+    localVideo.srcObject = localStream;
+    analysisVideo.srcObject = localStream;
+    updateControls();
+}
+
+function updateParticipantList(participantEntries) {
+    participantCount.textContent = `${participantEntries.length} in meeting`;
+    participantsList.innerHTML = '';
+
+    if (!participantEntries.length) {
+        participantsList.innerHTML = '<li class="empty-state">No one has joined this room yet.</li>';
+        return;
+    }
+
+    participantEntries.forEach((participant) => {
+        participants.set(participant.id, participant.name);
+        const item = document.createElement('li');
+        item.className = 'participant-card';
+        item.innerHTML = `
+            <div class="participant-row">
+                <strong>${participant.name}</strong>
+                <span class="meta-text">${participant.id === localParticipantId ? 'You' : 'Connected'}</span>
+            </div>
+        `;
+        participantsList.appendChild(item);
+    });
+}
+
+function ensureRemoteTile(participantId, participantName) {
+    let tile = document.getElementById(participantTileId(participantId));
+    if (tile) {
+        return tile.querySelector('video');
+    }
+
+    tile = document.createElement('article');
+    tile.className = 'video-tile';
+    tile.id = participantTileId(participantId);
+    tile.innerHTML = `
+        <video autoplay playsinline></video>
+        <div class="tile-overlay">
+            <div class="overlay-top">
+                <div class="media-chip">Remote participant</div>
+            </div>
+            <div class="overlay-bottom">
+                <div class="tile-label">${participantName}</div>
+            </div>
+        </div>
+    `;
+    videoGrid.appendChild(tile);
+    return tile.querySelector('video');
+}
+
+function removeRemoteTile(participantId) {
+    const tile = document.getElementById(participantTileId(participantId));
+    if (tile) {
+        tile.remove();
+    }
+}
+
+function updateLocalSignals(data) {
+    attentionChip.textContent = `Attention: ${data.status}`;
+    attentionChip.style.color = data.status === 'Attentive' ? '#d7f2dd' : '#ffe7b0';
+
+    if (data.warning) {
+        warningBanner.textContent = data.warning;
+        warningBanner.classList.remove('hidden');
+    } else {
+        warningBanner.classList.add('hidden');
+    }
+
+    if (data.gesture) {
+        gestureBadge.textContent = `Gesture: ${data.gesture}`;
+        gestureBadge.classList.remove('hidden');
+    } else {
+        gestureBadge.classList.add('hidden');
+    }
+}
+
+function renderStatusCard(data) {
+    const statusId = participantStatusId(data.participant_id);
+    let item = document.getElementById(statusId);
+
+    if (!item) {
+        item = document.createElement('li');
+        item.id = statusId;
+        item.className = 'status-card';
+        statusList.appendChild(item);
+    }
+
+    const badgeClass = data.status === 'Attentive' ? 'attentive' : 'inattentive';
+    const badgeLabel = data.status === 'Attentive' ? 'OK' : 'WARN';
+    const gestureLine = data.gesture ? `<span class="gesture-text">Gesture: ${data.gesture}</span>` : '';
+    const warningLine = data.warning ? `<span class="warning-text">ALERT: ${data.warning}</span>` : '';
+
+    item.innerHTML = `
+        <strong>${data.user}</strong>
+        <div class="status-meta">
+            <span class="badge ${badgeClass}">${badgeLabel} ${data.status}</span>
+            <span>${data.timestamp}</span>
+        </div>
+        ${gestureLine}
+        ${warningLine}
+    `;
+
+    statusEmpty.classList.add('hidden');
+}
+
+function removeStatusCard(participantId) {
+    const card = document.getElementById(participantStatusId(participantId));
+    if (card) {
+        card.remove();
+    }
+    if (!statusList.children.length) {
+        statusEmpty.classList.remove('hidden');
+    }
+}
+
+function addLocalTracks(connection) {
+    if (!localStream) {
+        return;
+    }
+    localStream.getTracks().forEach((track) => connection.addTrack(track, localStream));
+}
+
+function replaceOutgoingVideoTrack(newTrack) {
+    peerConnections.forEach((connection) => {
+        const sender = connection.getSenders().find((item) => item.track && item.track.kind === 'video');
+        if (sender) {
+            sender.replaceTrack(newTrack);
+        }
+    });
+}
+
+function createPeerConnection(participantId, participantName) {
+    if (peerConnections.has(participantId)) {
+        return peerConnections.get(participantId);
+    }
+
+    const connection = new RTCPeerConnection(rtcConfig);
+    addLocalTracks(connection);
+
+    connection.onicecandidate = (event) => {
+        if (event.candidate) {
+            socket.emit('webrtc_ice_candidate', {
+                target: participantId,
+                candidate: event.candidate
+            });
+        }
+    };
+
+    connection.ontrack = (event) => {
+        const remoteVideo = ensureRemoteTile(participantId, participantName || participants.get(participantId) || 'Participant');
+        remoteVideo.srcObject = event.streams[0];
+    };
+
+    connection.onconnectionstatechange = () => {
+        const state = connection.connectionState;
+        if (state === 'failed' || state === 'disconnected' || state === 'closed') {
+            cleanupPeer(participantId);
+        }
+    };
+
+    peerConnections.set(participantId, connection);
+    return connection;
+}
+
+async function createOfferForParticipant(participant) {
+    const connection = createPeerConnection(participant.id, participant.name);
+    const offer = await connection.createOffer();
+    await connection.setLocalDescription(offer);
+    socket.emit('webrtc_offer', {
+        target: participant.id,
+        sdp: connection.localDescription
+    });
+}
+
+function cleanupPeer(participantId) {
+    const connection = peerConnections.get(participantId);
+    if (connection) {
+        connection.ontrack = null;
+        connection.onicecandidate = null;
+        connection.close();
+        peerConnections.delete(participantId);
+    }
+    removeRemoteTile(participantId);
+    removeStatusCard(participantId);
+    participants.delete(participantId);
+}
+
+function resetMeetingState() {
+    peerConnections.forEach((_, participantId) => cleanupPeer(participantId));
+    peerConnections.clear();
+    participants.clear();
+    statusList.innerHTML = '';
+    participantsList.innerHTML = '';
+    statusEmpty.classList.remove('hidden');
+    participantCount.textContent = '0 in meeting';
+    warningBanner.classList.add('hidden');
+    gestureBadge.classList.add('hidden');
+    attentionChip.textContent = 'Attention: Waiting';
+}
+
+function sendAnalysisFrames() {
+    if (sendingFrames) {
+        return;
+    }
+
+    sendingFrames = true;
+
+    const loop = () => {
+        if (!joinedRoom) {
+            sendingFrames = false;
+            return;
+        }
+
+        if (!analysisVideo.srcObject || analysisVideo.videoWidth === 0 || !cameraOn) {
+            setTimeout(loop, 1500);
+            return;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = analysisVideo.videoWidth;
+        canvas.height = analysisVideo.videoHeight;
+        const context = canvas.getContext('2d');
+        context.drawImage(analysisVideo, 0, 0);
+
+        socket.emit('video_frame', {
+            user: currentUser,
+            room: joinedRoom,
+            frame: canvas.toDataURL('image/jpeg'),
+            voting: votingMode
+        });
+
+        setTimeout(loop, 1500);
+    };
+
+    loop();
+}
+
+async function startScreenShare() {
+    if (displayStream) {
+        stopScreenShare();
+        return;
+    }
+
+    try {
+        displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const screenTrack = displayStream.getVideoTracks()[0];
+        localVideo.srcObject = displayStream;
+        replaceOutgoingVideoTrack(screenTrack);
+        screenTrack.onended = () => stopScreenShare();
+        updateControls();
+    } catch (error) {
+        console.error('Screen share failed', error);
+    }
+}
+
+function stopScreenShare() {
+    if (!displayStream) {
+        return;
+    }
+
+    displayStream.getTracks().forEach((track) => track.stop());
+    displayStream = null;
+    localVideo.srcObject = localStream;
+    if (cameraTrack) {
+        replaceOutgoingVideoTrack(cameraTrack);
+    }
+    updateControls();
+}
+
+async function joinMeeting(createNew) {
+    const userName = (nameInput.value || '').trim() || 'User';
+    const meetingCode = normalizeRoomCode(roomInput.value);
+
+    if (!createNew && !meetingCode) {
+        alert('Enter a meeting code to join.');
+        return;
+    }
+
+    localStorage.setItem('smart-meeting-name', userName);
+
+    try {
+        await ensureMedia();
+    } catch (error) {
+        alert('Camera and microphone access are required to join the meeting.');
+        return;
+    }
+
+    currentUser = userName;
+    userTag.textContent = userName;
+    socket.emit('join_meeting', {
+        user: userName,
+        room: createNew ? '' : meetingCode
+    });
+}
+
+function leaveMeeting() {
+    if (joinedRoom) {
+        socket.emit('leave_meeting');
+    }
+
+    stopScreenShare();
+    resetMeetingState();
+    joinedRoom = '';
+    localParticipantId = '';
+    roomChip.textContent = 'Meeting code: Not joined';
+    reportLink.href = '/attention-report';
+    meetingLayout.classList.add('hidden');
+    lobbyPanel.classList.remove('hidden');
+    history.replaceState({}, '', '/');
+
+    if (localStream) {
+        localStream.getTracks().forEach((track) => track.stop());
+        localStream = null;
+        cameraTrack = null;
+        audioTrack = null;
+        localVideo.srcObject = null;
+        analysisVideo.srcObject = null;
+    }
+
+    cameraOn = true;
+    micOn = true;
+    updateControls();
+}
+
+createMeetingBtn.addEventListener('click', () => joinMeeting(true));
+joinMeetingBtn.addEventListener('click', () => joinMeeting(false));
+shareBtn.addEventListener('click', startScreenShare);
+endBtn.addEventListener('click', leaveMeeting);
+
+cameraBtn.addEventListener('click', () => {
+    cameraOn = !cameraOn;
+    if (cameraTrack) {
+        cameraTrack.enabled = cameraOn;
+    }
+    updateControls();
+});
+
+micBtn.addEventListener('click', () => {
+    micOn = !micOn;
+    if (audioTrack) {
+        audioTrack.enabled = micOn;
+    }
+    updateControls();
+});
+
+socket.on('meeting_joined', async (data) => {
+    joinedRoom = data.room;
+    currentUser = data.user;
+    localParticipantId = data.participant_id;
+    participants.set(localParticipantId, currentUser);
+    roomInput.value = data.room;
+    roomChip.textContent = `Meeting code: ${data.room}`;
+    reportLink.href = `/attention-report?room=${encodeURIComponent(data.room)}`;
+    meetingLayout.classList.remove('hidden');
+    lobbyPanel.classList.add('hidden');
+    history.replaceState({}, '', `/?room=${encodeURIComponent(data.room)}`);
+    updateParticipantList([{ id: localParticipantId, name: currentUser }, ...(data.participants || [])]);
+
+    for (const participant of (data.participants || [])) {
+        participants.set(participant.id, participant.name);
+        await createOfferForParticipant(participant);
+    }
+
+    sendAnalysisFrames();
+});
+
+socket.on('user_joined', (data) => {
+    if (data.room !== joinedRoom) {
+        return;
+    }
+    participants.set(data.participant.id, data.participant.name);
+});
+
+socket.on('participants_update', (data) => {
+    if (data.room !== joinedRoom) {
+        return;
+    }
+    updateParticipantList(data.participants || []);
+});
+
+socket.on('webrtc_offer', async (data) => {
+    participants.set(data.source, data.user);
+    const connection = createPeerConnection(data.source, data.user);
+    await connection.setRemoteDescription(new RTCSessionDescription(data.sdp));
+    const answer = await connection.createAnswer();
+    await connection.setLocalDescription(answer);
+    socket.emit('webrtc_answer', {
+        target: data.source,
+        sdp: connection.localDescription
+    });
+});
+
+socket.on('webrtc_answer', async (data) => {
+    const connection = peerConnections.get(data.source);
+    if (!connection) {
+        return;
+    }
+    await connection.setRemoteDescription(new RTCSessionDescription(data.sdp));
+});
+
+socket.on('webrtc_ice_candidate', async (data) => {
+    const connection = peerConnections.get(data.source);
+    if (!connection || !data.candidate) {
+        return;
+    }
+
+    try {
+        await connection.addIceCandidate(new RTCIceCandidate(data.candidate));
+    } catch (error) {
+        console.error('Failed to add ICE candidate', error);
+    }
+});
+
+socket.on('user_left', (data) => {
+    if (data.room !== joinedRoom) {
+        return;
+    }
+    cleanupPeer(data.participant_id);
+});
+
+socket.on('attention_status', (data) => {
+    if (data.room !== joinedRoom) {
+        return;
+    }
+
+    renderStatusCard(data);
+
+    if (data.participant_id === localParticipantId) {
+        updateLocalSignals(data);
+    }
+});
+
+const initialRoom = normalizeRoomCode(roomInput.value);
+if (initialRoom) {
+    roomChip.textContent = `Meeting code: ${initialRoom}`;
+}
+</script>
+</body>
+</html>
